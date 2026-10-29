@@ -54,27 +54,31 @@ const { src, alt, width = 300, height = 400 } = Astro.props;
 		}
 	}
 
-	for (const figure of document.querySelectorAll<HTMLElement>('[data-pixelate]')) {
-		const canvas = figure.querySelector('canvas');
-		if (!canvas || !figure.dataset.src) continue;
+	// The client router swaps the page without reloading, and bundled scripts run only once:
+	// `astro:page-load` fires on the first load and after every navigation.
+	document.addEventListener('astro:page-load', () => {
+		for (const figure of document.querySelectorAll<HTMLElement>('[data-pixelate]')) {
+			const canvas = figure.querySelector('canvas');
+			if (!canvas || !figure.dataset.src) continue;
 
-		const img = new Image();
-		img.onload = () => {
-			const buffer = document.createElement('canvas');
-			buffer.width = canvas.width;
-			buffer.height = canvas.height;
-			const source = buffer.getContext('2d', { willReadFrequently: true });
-			if (!source) return;
-			source.drawImage(img, 0, 0, canvas.width, canvas.height);
+			const img = new Image();
+			img.onload = () => {
+				const buffer = document.createElement('canvas');
+				buffer.width = canvas.width;
+				buffer.height = canvas.height;
+				const source = buffer.getContext('2d', { willReadFrequently: true });
+				if (!source) return;
+				source.drawImage(img, 0, 0, canvas.width, canvas.height);
 
-			const coarse = () => draw(canvas, source, COARSE);
-			const fine = () => draw(canvas, source, FINE);
-			coarse();
-			figure.addEventListener('mouseenter', fine);
-			figure.addEventListener('focus', fine);
-			figure.addEventListener('mouseleave', coarse);
-			figure.addEventListener('blur', coarse);
-		};
-		img.src = figure.dataset.src;
-	}
+				const coarse = () => draw(canvas, source, COARSE);
+				const fine = () => draw(canvas, source, FINE);
+				coarse();
+				figure.addEventListener('mouseenter', fine);
+				figure.addEventListener('focus', fine);
+				figure.addEventListener('mouseleave', coarse);
+				figure.addEventListener('blur', coarse);
+			};
+			img.src = figure.dataset.src;
+		}
+	});
 </script>

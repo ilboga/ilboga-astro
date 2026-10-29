@@ -1,6 +1,7 @@
 ---
 // Decorative Truchet pattern. Every tile turns by a pseudo-random quarter turn computed in CSS from
 // its index and `--seed` on the root; with no seed set, the default one gives a fixed pattern.
+// The svg persists across client-side navigations.
 // Only the tiles that can be on screen are rendered: the tiles are grouped in chunks along the side that
 // grows with the viewport, and the chunks beyond the viewport are display: none.
 // Pattern from bookofshapes.com, see src/lib/truchet.ts.
@@ -48,6 +49,7 @@ const hideCss = groups
 	focusable="false"
 	class:list={['pointer-events-none print:hidden fill-current overflow-visible', className]}
 	data-truchet={id}
+	transition:persist={`truchet-${id}`}
 >
 	<style is:inline set:html={hideCss}></style>
 	<!-- overflow visible: the outermost ring is centred on the cell edge, its outer half is drawn over the neighbour -->
