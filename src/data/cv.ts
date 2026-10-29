@@ -1,5 +1,16 @@
 // About page content, ported from ilboga-front (data/cv.mjs).
 // Paragraphs are trusted HTML, rendered with set:html.
+
+const born = { year: 1986, month: 10, day: 22 };
+
+/** Whole years since `born` on the given day. The site is static: the age moves with the first build after a birthday. */
+export function ageOn(today: Date): number {
+	const years = today.getFullYear() - born.year;
+	const month = today.getMonth() + 1;
+	const birthdayPassed = month > born.month || (month === born.month && today.getDate() >= born.day);
+	return birthdayPassed ? years : years - 1;
+}
+
 export const cv = {
 	title: 'Hello',
 	name: 'My name is Michael',
@@ -7,7 +18,7 @@ export const cv = {
 	summary: [
 		'I am an IT manager who believes in an inclusive and accessible web. For years, I have been working on creating interfaces that are not only aesthetically pleasing and easy to use but also ensure equitable access for every user, regardless of their abilities or the devices they use.',
 		'I work closely with developers, designers, and product managers to translate ideas into high-quality digital experiences. I enjoy being part of the creative and strategic process, ensuring that the technologies and methods we use enable the team to achieve the desired results.',
-		'I am 38 years old, a father of two, and the partner of Domenica, the woman I love. Born and raised in Como, I currently live in Turin, after spending several years in Amsterdam. <br> I hold a degree in Digital Communication from the University of Milan.',
+		`I am ${ageOn(new Date())} years old, a father of two, and the partner of Domenica, the woman I love. Born and raised in Como, I currently live in Turin, after spending several years in Amsterdam. <br> I hold a degree in Digital Communication from the University of Milan.`,
 	],
 	experienceSummary: [
 		'Having held various roles in the IT field has allowed me to build a strong technical and managerial skill set, developed through experiences ranging from front-end and back-end development to leading development teams. This journey has equipped me to successfully handle every aspect of the technology project lifecycle, from strategy definition to implementation, always ensuring a focus on quality, performance, and accessibility.',
