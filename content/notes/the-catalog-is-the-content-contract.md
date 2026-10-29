@@ -1,7 +1,7 @@
 ---
 title: The catalog is the content contract
 kind: note
-areas: [generative-patterns]
+areas: [agentic-systems]
 projects: [agentic-cms]
 tools: [zod]
 stage: budding

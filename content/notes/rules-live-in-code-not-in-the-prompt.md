@@ -1,7 +1,7 @@
 ---
 title: Rules live in code, not in the prompt
 kind: note
-areas: [generative-patterns]
+areas: [agentic-systems]
 projects: [agentic-cms]
 tools: [hermes-agent]
 stage: budding

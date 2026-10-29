@@ -1,7 +1,7 @@
 ---
 title: Publish only what was approved
 kind: note
-areas: [generative-patterns]
+areas: [agentic-systems]
 projects: [agentic-cms]
 tools: [github-actions]
 stage: budding

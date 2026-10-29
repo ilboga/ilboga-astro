@@ -1,7 +1,7 @@
 ---
 title: What is an agentic CMS
 kind: note
-areas: [generative-patterns]
+areas: [agentic-systems]
 projects: [agentic-cms]
 stage: evergreen
 summary: A site with no admin panel. The client asks in plain language, an agent edits files, the build publishes.

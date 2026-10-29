@@ -1,9 +1,7 @@
 ---
 title: Generative patterns
-description: Recurring shapes for systems where a model generates or changes something.
-question: Where to draw the line between what the model decides and what code guarantees.
+description: Shapes, grids and flows built from rules, varied by a few parameters.
+question: How far can a small set of rules go before the result stops feeling designed?
 ---
 
-Language models are good at interpreting intent and bad at guaranteeing anything. The patterns I collect here are about splitting the work: the model handles ambiguity, deterministic code decides what is allowed and what is valid.
-
-Most notes in this area come from putting an agent in front of people who are not developers, where a wrong guess has to be caught before anyone sees it.
+Generative design means designing with rules: instead of drawing one result, you describe the rules that produce many. The patterns I collect here are the ones where a few parameters are enough to explore the space of results.

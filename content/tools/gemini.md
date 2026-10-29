@@ -2,7 +2,7 @@
 title: Gemini
 kind: model
 url: https://ai.google.dev
-areas: [generative-patterns]
+areas: [agentic-systems]
 ---
 
 ## Usage notes

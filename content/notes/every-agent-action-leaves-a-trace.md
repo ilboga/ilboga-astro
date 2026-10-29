@@ -1,7 +1,7 @@
 ---
 title: Every agent action leaves a trace
 kind: note
-areas: [generative-patterns]
+areas: [agentic-systems]
 projects: [agentic-cms]
 stage: seed
 summary: Every action records who asked for it, what changed and how it went.

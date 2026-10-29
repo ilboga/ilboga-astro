@@ -2,7 +2,7 @@
 title: Agentic CMS
 status: active
 goal: A client edits their own site by writing in plain language, with no admin panel.
-areas: [generative-patterns, server]
+areas: [agentic-systems, server]
 tools: [astro, zod, github-actions, docker, caddy, hermes-agent, gemini, telegram]
 ---
 

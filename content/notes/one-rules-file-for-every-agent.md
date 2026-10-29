@@ -1,7 +1,7 @@
 ---
 title: One rules file for every agent
 kind: note
-areas: [generative-patterns]
+areas: [agentic-systems]
 projects: [agentic-cms]
 stage: seed
 summary: A single rules document applies to the client's agent and to the coding agents.

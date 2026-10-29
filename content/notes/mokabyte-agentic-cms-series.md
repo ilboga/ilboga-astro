@@ -1,7 +1,7 @@
 ---
 title: MokaByte series on the agentic CMS
 kind: link
-areas: [generative-patterns]
+areas: [agentic-systems]
 projects: [agentic-cms]
 stage: seed
 summary: The article series on MokaByte about the agentic CMS.

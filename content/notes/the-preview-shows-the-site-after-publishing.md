@@ -1,7 +1,7 @@
 ---
 title: The preview shows the site after publishing
 kind: note
-areas: [generative-patterns, server]
+areas: [agentic-systems, server]
 projects: [agentic-cms]
 tools: [github-actions]
 stage: budding

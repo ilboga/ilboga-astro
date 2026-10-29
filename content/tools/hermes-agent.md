@@ -1,7 +1,7 @@
 ---
 title: Hermes Agent
 kind: agent
-areas: [generative-patterns]
+areas: [agentic-systems]
 ---
 
 An open agent by Nous Research, with a gateway that connects it to chat channels.

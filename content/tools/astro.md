@@ -2,7 +2,7 @@
 title: Astro
 kind: framework
 url: https://astro.build
-areas: [generative-patterns, server]
+areas: [agentic-systems, server]
 ---
 
 ## Usage notes

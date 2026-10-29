@@ -1,7 +1,7 @@
 ---
 title: The agent interprets, the build validates
 kind: note
-areas: [generative-patterns]
+areas: [agentic-systems]
 projects: [agentic-cms]
 tools: [astro, zod]
 stage: evergreen

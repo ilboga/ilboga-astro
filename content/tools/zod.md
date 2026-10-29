@@ -2,7 +2,7 @@
 title: Zod
 kind: library
 url: https://zod.dev
-areas: [generative-patterns]
+areas: [agentic-systems]
 ---
 
 ## Usage notes

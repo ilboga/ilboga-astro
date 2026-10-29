@@ -14,7 +14,7 @@ Everything lives in [`content/`](content/), one Markdown file per entry.
 | Type | What it is | Example |
 |---|---|---|
 | **Projects** | Work with a goal and an end | [Agentic CMS](content/projects/agentic-cms.md) |
-| **Areas** | Domains I tend with no end date | [Generative patterns](content/areas/generative-patterns.md), [Server](content/areas/server.md) |
+| **Areas** | Domains I tend with no end date | [Agentic systems](content/areas/agentic-systems.md), [Generative patterns](content/areas/generative-patterns.md), [Server](content/areas/server.md) |
 | **Tools** | What I build with; the body holds usage notes | [Astro](content/tools/astro.md), [Hermes Agent](content/tools/hermes-agent.md) |
 | **Notes** | The atomic unit: a note, a link or an excerpt | [The agent interprets, the build validates](content/notes/the-agent-interprets-the-build-validates.md) |
 
