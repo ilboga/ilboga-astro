@@ -3,6 +3,7 @@ import { Font } from 'astro:assets';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import TruchetPattern from '../components/TruchetPattern.astro';
+import TruchetSeed from '../components/TruchetSeed.astro';
 import { ClientRouter } from 'astro:transitions';
 import '../styles/global.css';
 
@@ -25,6 +26,7 @@ const { title, description = 'A digital garden of projects, areas, tools and not
 		<title>{title}</title>
 		<Font cssVariable="--font-avenue" preload />
 		<ClientRouter />
+		<TruchetSeed />
 		<script is:inline defer data-domain="ilboga.dev" src="https://plausible.io/js/script.js"></script>
 	</head>
 	<body class="antialiased min-h-dvh flex flex-col">

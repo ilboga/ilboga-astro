@@ -1,7 +1,8 @@
 ---
 // Decorative Truchet pattern. Every tile turns by a pseudo-random quarter turn computed in CSS from
-// its index and `--seed` on the root; with no seed set, the default one gives a fixed pattern.
-// The svg persists across client-side navigations.
+// its index and two numbers on the root, `--seed` and `--prev` (written by TruchetSeed.astro on load
+// and on every client-side navigation). The svg persists across navigations, and a navigation plays a
+// CSS animation from the previous orientation to the new one.
 // Only the tiles that can be on screen are rendered: the tiles are grouped in chunks along the side that
 // grows with the viewport, and the chunks beyond the viewport are display: none.
 // Pattern from bookofshapes.com, see src/lib/truchet.ts.
@@ -80,6 +81,28 @@ const hideCss = groups
 		/* A quarter turn (0..3) from a sine hash of the tile index and the seed; with no JS the default seed
 		   gives a fixed pattern. Needs sin(), mod() and round() (all browsers since May 2024). */
 		--now: calc(round(down, mod(sin(var(--i) * 12.9898 + var(--seed, 0.5) * 78.233) * 43758.5453, 1) * 4, 1) * 90);
+		--was: calc(round(down, mod(sin(var(--i) * 12.9898 + var(--prev, var(--seed, 0.5)) * 78.233) * 43758.5453, 1) * 4, 1) * 90);
+		/* Shortest turn from the previous to the new orientation: -90, 0, 90 or 180 degrees. */
+		--delta: calc(mod(var(--now) - var(--was) + 90, 360) - 90);
 		transform: rotate(calc(var(--now) * 1deg));
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		svg[data-truchet] use[data-tile] {
+			/* The turn travels as a wave from the top-left corner: 50ms per diagonal of tiles, 1s at most. */
+			animation: var(--turn, none) 1200ms cubic-bezier(0.4, 0, 0.2, 1) calc(min(var(--d), 20) * 50ms) backwards;
+		}
+	}
+
+	@keyframes turn-a {
+		from {
+			transform: rotate(calc((var(--now) - var(--delta)) * 1deg));
+		}
+	}
+
+	@keyframes turn-b {
+		from {
+			transform: rotate(calc((var(--now) - var(--delta)) * 1deg));
+		}
 	}
 </style>

@@ -1,0 +1,45 @@
+---
+// Owner of the pattern's random seed, to be placed once in the <head> (see TruchetPattern.astro, which
+// turns every tile by a quarter turn computed in CSS from `--seed`, and animates from `--prev` to it).
+---
+
+<!-- Runs before the first paint, so that tiles never animate on load. -->
+<script is:inline>
+	(() => {
+		const seed = Math.random();
+		const style = document.documentElement.style;
+		style.setProperty('--seed', seed);
+		style.setProperty('--prev', seed);
+		style.setProperty('--turn', 'none');
+	})();
+</script>
+<script>
+	// Under the client router bundled scripts run once, so the state below lives for the whole visit.
+	const root = document.documentElement;
+	const first = Number(getComputedStyle(root).getPropertyValue('--seed'));
+	let state = { seed: first, prev: first, turn: 'none' };
+	let flip = false;
+	let animating = false;
+
+	// Moving the persisted svgs into the new page cancels their animations: this has to be read before the swap.
+	document.addEventListener('astro:before-swap', () => {
+		animating = document.getAnimations().some((a) => (a as CSSAnimation).animationName?.startsWith('turn-'));
+	});
+
+	// Astro swaps the root attributes with the page, so the variables are written again after every swap.
+	document.addEventListener('astro:after-swap', () => {
+		if (animating) {
+			// `--prev` is derived from the previous seed, not from what the tiles show right now, and the swap
+			// cancelled the animation: a new seed would make the tiles that have not arrived yet jump back
+			// and replay. A navigation during an animation therefore settles the pattern without animating.
+			state = { prev: state.seed, seed: state.seed, turn: 'none' };
+		} else {
+			flip = !flip;
+			// A different animation name is what restarts the animation, the keyframes are identical.
+			state = { prev: state.seed, seed: Math.random(), turn: flip ? 'turn-a' : 'turn-b' };
+		}
+		root.style.setProperty('--prev', String(state.prev));
+		root.style.setProperty('--seed', String(state.seed));
+		root.style.setProperty('--turn', state.turn);
+	});
+</script>
