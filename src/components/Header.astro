@@ -11,7 +11,7 @@ const path = Astro.url.pathname;
 const isCurrent = (href: string) => path === href || path.startsWith(`${href}/`);
 ---
 
-<header class="max-w-xl mx-auto pb-8 text-sm text-muted">
+<header class="w-full max-w-xl mx-auto pb-8 text-sm text-muted">
 	<nav aria-label="Main" class="flex flex-wrap gap-x-3 gap-y-1 border-b border-dashed border-muted pb-4">
 		<a href="/" aria-current={path === '/' ? 'page' : undefined}>ilboga</a>
 		{

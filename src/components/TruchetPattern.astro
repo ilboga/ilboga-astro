@@ -1,0 +1,83 @@
+---
+// Decorative Truchet pattern. Every tile turns by a pseudo-random quarter turn computed in CSS from
+// its index and `--seed` on the root; with no seed set, the default one gives a fixed pattern.
+// Only the tiles that can be on screen are rendered: the tiles are grouped in chunks along the side that
+// grows with the viewport, and the chunks beyond the viewport are display: none.
+// Pattern from bookofshapes.com, see src/lib/truchet.ts.
+import { CELL, ringPaths } from '../lib/truchet';
+
+interface Props {
+	/** Unique per page: namespaces the <symbol> id, names the persisted element, offsets the tile indexes. */
+	id: string;
+	cols: number;
+	rows: number;
+	/** Size of a tile on screen, in rem. */
+	tile: number;
+	/** Tiles per chunk along the long side. */
+	chunk: number;
+	class?: string;
+}
+
+const { id, cols, rows, tile, chunk, class: className } = Astro.props;
+
+const paths = ringPaths();
+// Each svg hashes its tiles from a different range of indexes, so the two columns do not mirror each other.
+const offset = ([...id].reduce((hash, char) => (hash * 31 + char.charCodeAt(0)) >>> 0, 7) % 1000) * 100;
+
+// A band (more columns than rows) grows with the viewport width, a column with its height. The media
+// queries are in rem like the tile size, so they follow the browser's default font size.
+const wide = cols >= rows;
+const chunks = Math.ceil((wide ? cols : rows) / chunk);
+const groups = Array.from({ length: chunks }, () => [] as { index: number; col: number; row: number }[]);
+for (let i = 0; i < cols * rows; i++) {
+	const col = i % cols;
+	const row = Math.floor(i / cols);
+	groups[Math.floor((wide ? col : row) / chunk)].push({ index: offset + i, col, row });
+}
+// Chunk k starts k * chunk * tile rem from the origin: with a viewport that size or smaller it is not visible.
+const hideCss = groups
+	.slice(1)
+	.map((_, i) => `@media (${wide ? 'max-width' : 'max-height'}:${(i + 1) * chunk * tile}rem){svg[data-truchet="${id}"] g[data-chunk="${i + 1}"]{display:none}}`)
+	.join('');
+---
+
+<svg
+	viewBox={`0 0 ${cols * CELL} ${rows * CELL}`}
+	preserveAspectRatio="xMinYMin slice"
+	aria-hidden="true"
+	focusable="false"
+	class:list={['pointer-events-none print:hidden fill-current overflow-visible', className]}
+	data-truchet={id}
+>
+	<style is:inline set:html={hideCss}></style>
+	<!-- overflow visible: the outermost ring is centred on the cell edge, its outer half is drawn over the neighbour -->
+	<symbol id={`${id}-tile`} viewBox={`0 0 ${CELL} ${CELL}`} overflow="visible">
+		{paths.map((d) => <path d={d} />)}
+	</symbol>
+	{
+		groups.map((tiles, k) => (
+			<g data-chunk={k}>
+				{tiles.map(({ index, col, row }) => (
+					<use
+						href={`#${id}-tile`}
+						x={col * CELL}
+						y={row * CELL}
+						width={CELL}
+						height={CELL}
+						style={`--i:${index};--d:${col + row};transform-origin:${col * CELL + CELL / 2}px ${row * CELL + CELL / 2}px`}
+						data-tile
+					/>
+				))}
+			</g>
+		))
+	}
+</svg>
+
+<style is:global>
+	svg[data-truchet] use[data-tile] {
+		/* A quarter turn (0..3) from a sine hash of the tile index and the seed; with no JS the default seed
+		   gives a fixed pattern. Needs sin(), mod() and round() (all browsers since May 2024). */
+		--now: calc(round(down, mod(sin(var(--i) * 12.9898 + var(--seed, 0.5) * 78.233) * 43758.5453, 1) * 4, 1) * 90);
+		transform: rotate(calc(var(--now) * 1deg));
+	}
+</style>

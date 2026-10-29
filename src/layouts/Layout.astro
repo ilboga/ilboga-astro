@@ -2,6 +2,7 @@
 import { Font } from 'astro:assets';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
+import TruchetPattern from '../components/TruchetPattern.astro';
 import '../styles/global.css';
 
 interface Props {
@@ -24,11 +25,22 @@ const { title, description = 'A digital garden of projects, areas, tools and not
 		<Font cssVariable="--font-avenue" preload />
 		<script is:inline defer data-domain="ilboga.dev" src="https://plausible.io/js/script.js"></script>
 	</head>
-	<body class="antialiased mx-auto px-4 py-8">
-		<Header />
-		<main class="flex flex-col max-w-xl mx-auto gap-y-8">
-			<slot />
-		</main>
-		<Footer />
+	<body class="antialiased min-h-dvh flex flex-col">
+		<!-- Below 54rem the pattern frames the page: two bands of 3rem tiles, 18 columns being all that fits
+		     before the breakpoint. From 54rem the free space beside the 36rem column (>= 9rem per side)
+		     fits a two-tile (8rem) column along each edge, fixed and as tall as the viewport: 36 rows
+		     (144rem) is more than any window needs, past that the tiles grow instead of running out.
+		     The breakpoint is in rem like the sizes, so it follows the browser's default font size. -->
+		<TruchetPattern id="top" cols={18} rows={2} tile={3} chunk={3} class="block min-[54rem]:hidden w-full h-24 shrink-0" />
+		<div class="flex flex-1 flex-col px-4 py-8">
+			<Header />
+			<main class="flex flex-col w-full max-w-xl mx-auto gap-y-8">
+				<slot />
+			</main>
+			<Footer />
+		</div>
+		<TruchetPattern id="bottom" cols={18} rows={2} tile={3} chunk={3} class="block min-[54rem]:hidden w-full h-24 shrink-0" />
+		<TruchetPattern id="left" cols={2} rows={36} tile={4} chunk={3} class="hidden min-[54rem]:block fixed top-0 left-0 w-32 h-dvh" />
+		<TruchetPattern id="right" cols={2} rows={36} tile={4} chunk={3} class="hidden min-[54rem]:block fixed top-0 right-0 w-32 h-dvh" />
 	</body>
 </html>
