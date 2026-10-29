@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-ilboga's personal digital garden: a second brain that is also published, loosely inspired by Tiago Forte's PARA (categories) and CODE (Capture, Organize, Distill, Express). Everything — content, routes, field names — is in English. The visual style is ported from the previous personal site (`~/Web/ilboga-front`, Next.js), whose single page is now `/about`.
+ilboga's personal digital garden: a second brain that is also published, loosely inspired by Tiago Forte's PARA (categories) and CODE (Capture, Organize, Distill, Express). Everything — content, routes, field names — is in English. The visual style is ported from the previous personal site (`~/Web/ilboga-front`, Next.js), whose single page is now the home (`/`).
 
 Astro 7, static output, strict TypeScript, Tailwind 4 via `@tailwindcss/vite`. No test runner, no linter.
 
@@ -49,8 +49,8 @@ Content lives in `content/` (outside `src/`), one Markdown file per entry, id = 
 
 - `src/lib/garden.ts` is the single entry point pages use to read content: sorted getters, `isArchived`, backlink queries (`projectsInArea`, `notesAboutTool`, …), `resolve()` for stored references (throws a readable error on a missing one), and `hrefOf`/`metaOf` for links and list labels. Add new queries here rather than calling `getCollection` from pages.
 - `src/components/Row.astro` is the list row from the old CV (title, dashed leader, muted meta); `EntryList.astro` renders any garden entries with it, `RefLinks.astro` renders a line of linked references.
-- `src/pages/<collection>/[id].astro` are the detail pages; `src/pages/about.astro` reads `src/data/cv.ts`.
-- `src/components/Pixelate.astro` is the about-page photo effect, plain `<script>` (no framework).
+- `src/pages/<collection>/[id].astro` are the detail pages; `src/pages/index.astro` (the home, ex about page) reads `src/data/cv.ts`; `src/pages/digital-garden.astro` is the garden index. There is no i18n: routes are not prefixed by language.
+- `src/components/Pixelate.astro` is the home-page photo effect, plain `<script>` (no framework).
 - Style tokens are in `src/styles/global.css` (`@theme`): `background`, `foreground`, `muted` (= Tailwind v3 gray-600, kept as hex), `font-sans` (Helvetica), `font-heading` (Avenue X, a local font loaded through Astro's fonts API in `astro.config.mjs`). Markdown bodies use `prose lg:prose-lg`, with the plugin's colors remapped to the tokens.
 
 ## Astro 7 API notes
