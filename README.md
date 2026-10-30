@@ -63,4 +63,4 @@ Requires Node 22.12 or newer and pnpm.
 
 - [Astro](https://astro.build) 7 with static output and content collections. The pages read content only through [`src/lib/garden.ts`](src/lib/garden.ts), which also computes the backlinks.
 - Tailwind CSS 4. The look comes from my previous personal site: a warm off-white background, Helvetica for text, and the monospaced Avenue X for headings.
-- The [home page](src/pages/index.astro) is that previous site, carried over as it was, pixelated portrait included. The garden's own index lives at [`/digital-garden`](src/pages/digital-garden.astro).
+- The [home page](src/pages/index.astro) is that previous site, carried over as it was. The garden's own index lives at [`/digital-garden`](src/pages/digital-garden.astro).

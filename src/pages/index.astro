@@ -1,6 +1,5 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import Pixelate from '../components/Pixelate.astro';
 import Row from '../components/Row.astro';
 import { cv } from '../data/cv';
 ---
@@ -10,8 +9,6 @@ import { cv } from '../data/cv';
 		<span>{cv.title}</span>
 		<small>{cv.name}</small>
 	</h1>
-
-	<Pixelate src={cv.picture.src} alt={cv.picture.alt} />
 
 	<section class="flex flex-col gap-y-3">
 		{cv.summary.map((paragraph) => <p set:html={paragraph} />)}

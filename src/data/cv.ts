@@ -14,7 +14,6 @@ export function ageOn(today: Date): number {
 export const cv = {
 	title: 'Hello',
 	name: 'My name is Michael',
-	picture: { src: '/me.webp', alt: 'A pixelate picture of me' },
 	summary: [
 		'I am an IT manager who believes in an inclusive and accessible web. For years, I have been working on creating interfaces that are not only aesthetically pleasing and easy to use but also ensure equitable access for every user, regardless of their abilities or the devices they use.',
 		'I work closely with developers, designers, and product managers to translate ideas into high-quality digital experiences. I enjoy being part of the creative and strategic process, ensuring that the technologies and methods we use enable the team to achieve the desired results.',
