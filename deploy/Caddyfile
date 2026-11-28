@@ -1,0 +1,2 @@
+# /etc/caddy/Caddyfile — one file per site in /etc/caddy/sites.
+import sites/*.caddy

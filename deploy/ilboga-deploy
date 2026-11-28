@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Forced command of the deploy SSH keys: ilboga-deploy <staging|production>
+# The target comes from the key (authorized_keys), never from the client.
+# $SSH_ORIGINAL_COMMAND = the full commit sha; stdin = a tar.gz of dist/.
+# Unpacks into a new release, then swaps the `current` symlink that Caddy serves.
+set -euo pipefail
+umask 022
+
+target=${1:-}
+[[ $target =~ ^(staging|production)$ ]] || { echo "usage: ilboga-deploy <staging|production>" >&2; exit 2; }
+sha=${SSH_ORIGINAL_COMMAND:-}
+[[ $sha =~ ^[0-9a-f]{40}$ ]] || { echo "invalid sha" >&2; exit 2; }
+
+base=/srv/ilboga/$target
+releases=$base/releases
+keep=5
+max_bytes=$((200 * 1024 * 1024))
+
+exec 9>"$base/deploy.lock"
+flock -w 300 9 || { echo "another deploy is running" >&2; exit 1; }
+
+incoming=$(mktemp -d "$releases/.incoming.XXXXXX")
+trap 'rm -rf "$incoming"' EXIT
+
+# A truncated archive fails in tar, so an oversized upload never becomes a release.
+head -c "$max_bytes" | tar -xzf - -C "$incoming" --no-same-owner --no-same-permissions
+[[ -f $incoming/index.html ]] || { echo "rejected: no index.html at the archive root" >&2; exit 1; }
+if [[ -n $(find "$incoming" -type l -print -quit) ]]; then
+	echo "rejected: the archive contains symlinks" >&2
+	exit 1
+fi
+# mktemp -d makes a 0700 directory: open it (and everything in it) to Caddy.
+chmod -R u=rwX,go=rX "$incoming"
+
+release=$releases/$(date -u +%Y%m%d-%H%M%S)-${sha:0:7}
+mv "$incoming" "$release"
+trap - EXIT
+
+# Atomic swap: rename a new symlink over the old one.
+ln -sfn "$release" "$base/current.new"
+mv -T "$base/current.new" "$base/current"
+echo "✓ $target → ${release##*/}"
+
+# Release names start with a UTC timestamp, so a name sort is a time sort.
+find "$releases" -mindepth 1 -maxdepth 1 -type d ! -name '.*' | sort | head -n -"$keep" | xargs -r rm -rf --

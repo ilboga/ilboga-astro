@@ -57,6 +57,10 @@ Content lives in `content/` (outside `src/`), one Markdown file per entry, id = 
 
 `chub get astro/astro` documents Astro 6 and its collection example is outdated. In this project: `defineCollection`/`reference`/`render` from `astro:content`, `glob` from `astro/loaders`, `z` from `astro/zod` (Zod 4). Importing `z` from `astro:content` is deprecated.
 
+## Deploy
+
+Every push to `main` is built by GitHub Actions (`.github/workflows/deploy.yml`) and published on `staging.ilboga.dev`, served by Caddy on a personal server. The server side (forced-command deploy script, Caddy config) and the runbook are in `deploy/` (`deploy/README.md`). Production (`ilboga.dev`) is not on this server yet.
+
 ## Git
 
 - Identity for this repo is the personal GitHub account: `user.name ilboga`, `user.email michaelbogani@gmail.com` (set locally; the global config is the work account).
