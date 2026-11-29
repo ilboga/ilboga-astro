@@ -4,6 +4,7 @@ import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import TruchetPattern from '../components/TruchetPattern.astro';
 import TruchetSeed from '../components/TruchetSeed.astro';
+import ThemeInit from '../components/ThemeInit.astro';
 import { ClientRouter } from 'astro:transitions';
 import '../styles/global.css';
 
@@ -20,6 +21,7 @@ const { title, description = 'A digital garden of projects, areas, tools and not
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width" />
+		<ThemeInit />
 		<link rel="icon" href="/favicon.ico" sizes="any" />
 		<meta name="generator" content={Astro.generator} />
 		<meta name="description" content={description} />

@@ -1,6 +1,9 @@
 @import "tailwindcss";
 @plugin "@tailwindcss/typography";
 
+/* Dark mode by class on <html> (set by ThemeInit.astro), as in the Tailwind docs. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 /* Tokens from ilboga-front. --color-muted is Tailwind v3 gray-600: v4 redefines gray in oklch. */
 @theme {
 	--color-background: #f7f2ed;
@@ -8,6 +11,43 @@
 	--color-muted: #4b5563;
 	--font-sans: Helvetica, Arial, sans-serif;
 	--font-heading: var(--font-avenue), monospace;
+}
+
+/* Every colour of the site goes through the three tokens, so the dark theme only redefines them: the light
+   ones swapped, and the muted grey lightened (gray-400, 7:1 on the dark background).
+   The dark values are written twice on purpose: once for the class, and once for the system preference
+   while no class is set, so the page is dark without the script too (no flash, no JS needed).
+   When printing the tokens go back to light: browsers do not print backgrounds, light text would vanish. */
+@layer base {
+	:root {
+		color-scheme: light;
+
+		@variant dark {
+			color-scheme: dark;
+			--color-background: #171717;
+			--color-foreground: #f7f2ed;
+			--color-muted: #9ca3af;
+		}
+	}
+
+	@media (prefers-color-scheme: dark) {
+		:root:not(.light, .dark) {
+			color-scheme: dark;
+			--color-background: #171717;
+			--color-foreground: #f7f2ed;
+			--color-muted: #9ca3af;
+		}
+	}
+
+	@media print {
+		:root,
+		:root:not(.light, .dark) {
+			color-scheme: light;
+			--color-background: #f7f2ed;
+			--color-foreground: #171717;
+			--color-muted: #4b5563;
+		}
+	}
 }
 
 @layer base {

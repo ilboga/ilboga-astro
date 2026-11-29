@@ -1,4 +1,6 @@
 ---
+import ThemeSwitch from './ThemeSwitch.astro';
+
 const links = [
 	{ href: '/digital-garden', label: 'digital garden' },
 	{ href: '/projects', label: 'projects' },
@@ -12,14 +14,17 @@ const isCurrent = (href: string) => path === href || path.startsWith(`${href}/`)
 ---
 
 <header class="w-full max-w-xl mx-auto pb-8 text-sm text-muted">
-	<nav aria-label="Main" class="flex flex-wrap gap-x-3 gap-y-1 border-b border-dashed border-muted pb-4">
-		<a href="/" aria-current={path === '/' ? 'page' : undefined} class="aria-[current=page]:no-underline">ilboga.dev</a>
-		{
-			links.map(({ href, label }) => (
-				<a href={href} aria-current={isCurrent(href) ? 'page' : undefined} class="aria-[current=page]:no-underline">
-					{label}
-				</a>
-			))
-		}
-	</nav>
+	<div class="flex items-start justify-between gap-x-3 border-b border-dashed border-muted pb-4">
+		<nav aria-label="Main" class="flex flex-wrap gap-x-3 gap-y-1">
+			<a href="/" aria-current={path === '/' ? 'page' : undefined} class="aria-[current=page]:no-underline">ilboga.dev</a>
+			{
+				links.map(({ href, label }) => (
+					<a href={href} aria-current={isCurrent(href) ? 'page' : undefined} class="aria-[current=page]:no-underline">
+						{label}
+					</a>
+				))
+			}
+		</nav>
+		<ThemeSwitch />
+	</div>
 </header>
