@@ -1,10 +1,10 @@
 name: Deploy
 
-# Every push to main is built, checked and published on staging.ilboga.dev.
+# Every push to the staging branch is built, checked and published on staging.ilboga.dev.
 # The server side (forced command, Caddy) is in deploy/; see deploy/README.md.
 on:
   push:
-    branches: [main]
+    branches: [staging]
   workflow_dispatch:
 
 permissions: {}

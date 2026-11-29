@@ -3,7 +3,7 @@
 The site is static: GitHub Actions builds it and the server only serves files. There is no Docker and no Node on the server's side of the flow.
 
 ```
-push to main → .github/workflows/deploy.yml
+push to staging → .github/workflows/deploy.yml
   build:  pnpm install --frozen-lockfile → pnpm astro check → pnpm build → site.tgz (artifact)
   deploy: (environment "staging") ssh deploy@<server> <sha> < site.tgz
             → ilboga-deploy staging: unpack into releases/<UTC>-<sha7>, swap the `current` symlink
@@ -31,7 +31,7 @@ The server copies are installed by hand: after changing one of these files, copy
 
 ## GitHub
 
-One environment per target, with deployment branches limited to `main`:
+One environment per target, with deployment branches limited to the branch that publishes it (`staging` for staging):
 
 - secret `DEPLOY_SSH_KEY`: the private half of that target's key;
 - variable `DEPLOY_HOST`: the server address;
@@ -47,7 +47,7 @@ ls releases/
 sudo -u deploy ln -sfn "$PWD/releases/<release>" current.new && sudo -u deploy mv -T current.new current
 ```
 
-The next push to `main` publishes a new release on top.
+The next push to `staging` publishes a new release on top.
 
 ## Production (not set up yet)
 
