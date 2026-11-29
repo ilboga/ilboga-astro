@@ -14,7 +14,9 @@ const isCurrent = (href: string) => path === href || path.startsWith(`${href}/`)
 ---
 
 <header class="w-full max-w-xl mx-auto pb-8 text-sm text-muted">
-	<div class="flex items-start justify-between gap-x-3 border-b border-dashed border-muted pb-4">
+	<!-- The switch goes under the menu when both do not fit on one line, instead of squeezing it. On one line
+	     they share the text baseline: the switch is taller than the links. -->
+	<div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-2 border-b border-dashed border-muted pb-4">
 		<nav aria-label="Main" class="flex flex-wrap gap-x-3 gap-y-1">
 			<a href="/" aria-current={path === '/' ? 'page' : undefined} class="aria-[current=page]:no-underline">ilboga.dev</a>
 			{

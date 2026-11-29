@@ -9,6 +9,7 @@
 	(() => {
 		const root = document.documentElement;
 		const system = matchMedia('(prefers-color-scheme: dark)');
+		const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 		// localStorage throws when storage is blocked (private mode, site data off): the choice then lives in memory.
 		let choice = null;
 		try {
@@ -20,12 +21,27 @@
 			root.classList.toggle('dark', dark);
 			root.classList.toggle('light', !dark);
 		};
-		// The switch is part of the header, which the client router rebuilds on every page.
+		// The switch (two radios, "light" and "dark") is part of the header, which the client router rebuilds on
+		// every page. The state and the visibility change in the same step: coming out of `hidden`, the switch
+		// shows its state without animating.
 		const sync = () => {
-			for (const button of document.querySelectorAll('[data-theme-switch]')) {
-				button.hidden = false;
-				button.setAttribute('aria-pressed', String(root.classList.contains('dark')));
+			const theme = root.classList.contains('dark') ? 'dark' : 'light';
+			for (const group of document.querySelectorAll('[data-theme-switch]')) {
+				group.hidden = false;
+				for (const radio of group.querySelectorAll('input')) radio.checked = radio.value === theme;
 			}
+		};
+		// A change of theme crossfades the page (a view transition, as for the client router), unless the visitor
+		// asks for reduced motion or the browser cannot. The attribute scopes the switch's own rules (in
+		// ThemeSwitch.astro) to this transition, leaving the router's ones alone.
+		const change = () => {
+			const update = () => {
+				apply();
+				sync();
+			};
+			if (!document.startViewTransition || reduce.matches) return update();
+			root.dataset.themeTransition = '';
+			document.startViewTransition(update).finished.finally(() => delete root.dataset.themeTransition);
 		};
 
 		apply();
@@ -37,19 +53,17 @@
 		document.addEventListener('astro:page-load', sync);
 		// Without an explicit choice the theme follows the system, also while the page is open.
 		system.addEventListener('change', () => {
-			if (!choice) {
-				apply();
-				sync();
-			}
+			if (!choice) change();
 		});
-		document.addEventListener('click', (event) => {
-			if (!event.target.closest('[data-theme-switch]')) return;
-			choice = root.classList.contains('dark') ? 'light' : 'dark';
+		// Delegated, since the switch is rebuilt with the header. `change` covers click, touch and arrow keys.
+		document.addEventListener('change', (event) => {
+			const radio = event.target.closest('[data-theme-switch] input');
+			if (!radio) return;
+			choice = radio.value;
 			try {
 				localStorage.setItem('theme', choice);
 			} catch {}
-			apply();
-			sync();
+			change();
 		});
 	})();
 </script>

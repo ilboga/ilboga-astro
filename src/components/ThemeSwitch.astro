@@ -1,28 +1,239 @@
 ---
-// Toggle button for the dark theme: a real button, `aria-pressed` carries the state and the label stays the
-// same. The moon is an outline when off and filled when on, so the state is not told by colour alone.
-// Hidden until ThemeInit.astro runs: without JS it would do nothing.
+// The theme switch, built after the "Toggle buttons" chapter of Heydon Pickering's Inclusive Components.
+// - Two named states, "light" and "dark", so it is a group of two native radio buttons under the group label
+//   "theme" (p. 11-12): "theme, group; light, radio button, checked, 1 of 2". Arrow keys move between them,
+//   click and touch work on the whole cell, and no ARIA is needed on the controls themselves.
+// - Seen, it is the book's two-part switch (p. 27) with a sun and a moon: the words "light" and "dark" are
+//   visually hidden text in each label, the icons are hidden from screen readers. The chosen one sits in a
+//   filled block, so the choice is not told by colour alone.
+// - The block moves like a drop: its two edges travel at different times, so it stretches over both icons
+//   and then pulls in onto the new one with a spring. A second copy of the icons, in the background colour,
+//   lives inside the block and is clipped with it, so they invert exactly where the block covers them.
+// - No script here: ThemeInit.astro (in the <head>) checks the right radio, shows the group (hidden until
+//   then, because without JS it would do nothing) and applies the theme on `change`. Everything that moves
+//   is CSS reacting to `:checked`. The crossfade of the page is in ThemeInit.astro too.
+
+const sun =
+	'<svg class="theme-switch-icon theme-switch-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>';
+const moon =
+	'<svg class="theme-switch-icon theme-switch-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
+const options = [
+	{ value: 'light', icon: sun },
+	{ value: 'dark', icon: moon },
+];
 ---
 
-<button
-	type="button"
-	aria-pressed="false"
-	aria-label="Dark mode"
-	data-theme-switch
-	hidden
-	class="shrink-0 -m-1 p-1 rounded-sm text-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
->
-	<svg
-		viewBox="0 0 24 24"
-		width="20"
-		height="20"
-		aria-hidden="true"
-		focusable="false"
-		class="block fill-none dark:fill-current stroke-current"
-		stroke-width="2"
-		stroke-linecap="round"
-		stroke-linejoin="round"
-	>
-		<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path>
-	</svg>
-</button>
+<div role="radiogroup" aria-labelledby="theme-switch-label" data-theme-switch hidden class="theme-switch">
+	<span id="theme-switch-label">theme</span>
+	<span class="theme-switch-track">
+		{
+			options.map(({ value, icon }) => (
+				<label>
+					<input type="radio" name="theme" value={value} class="sr-only" />
+					<span class="sr-only">{value}</span>
+					<Fragment set:html={icon} />
+				</label>
+			))
+		}
+		<span class="theme-switch-block" aria-hidden="true">
+			{options.map(({ icon }) => <span set:html={icon} />)}
+		</span>
+	</span>
+</div>
+
+<style is:global>
+	/* The block's left and right insets, registered so that they can be transitioned. */
+	@property --switch-left {
+		syntax: '<percentage>';
+		inherits: false;
+		initial-value: 0%;
+	}
+
+	@property --switch-right {
+		syntax: '<percentage>';
+		inherits: false;
+		initial-value: 50%;
+	}
+
+	.theme-switch {
+		/* A damped spring (damping 0.55, about 12% overshoot), where linear() is supported. */
+		--spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5rem;
+		color: var(--color-muted);
+		white-space: nowrap;
+	}
+
+	@supports (transition-timing-function: linear(0, 1)) {
+		.theme-switch {
+			--spring: linear(0, 0.04, 0.141, 0.279, 0.432, 0.586, 0.727, 0.85, 0.95, 1.025, 1.078, 1.109, 1.124, 1.125,
+				1.117, 1.102, 1.083, 1.064, 1.045, 1.028, 1.013, 1.002, 0.994, 0.988, 0.985, 0.984, 0.984, 0.986, 1);
+		}
+	}
+
+	.theme-switch[hidden] {
+		display: none;
+	}
+
+	.theme-switch:hover {
+		color: var(--color-foreground);
+	}
+
+	.theme-switch-track,
+	.theme-switch-block {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		border-radius: 999px;
+	}
+
+	.theme-switch-track {
+		position: relative;
+		border: 1px solid currentColor;
+	}
+
+	/* The focused radio is visually hidden, so the ring goes around the whole track. An outline follows the
+	   round ends, does not move the layout and survives forced colours. */
+	.theme-switch-track:has(:focus-visible) {
+		outline: 2px solid var(--color-foreground);
+		outline-offset: 2px;
+	}
+
+	/* One cell per option, the same in the track and in the block, so the two layers line up. The height and
+	   the room around the icons keep the ends of the track and of the block round. */
+	.theme-switch-track > label,
+	.theme-switch-block > span {
+		display: grid;
+		place-items: center;
+		padding: 0.375rem 0.75rem;
+	}
+
+	.theme-switch-track > label {
+		cursor: pointer;
+	}
+
+	.theme-switch-icon {
+		display: block;
+		width: 1rem;
+		height: 1rem;
+	}
+
+	/* The filled block: the whole track, clipped down to one cell. The sun (left) by default. Clicks go
+	   through it to the labels underneath. */
+	.theme-switch-block {
+		--switch-left: 0%;
+		--switch-right: 50%;
+		position: absolute;
+		inset: 0;
+		pointer-events: none;
+		background-color: var(--color-foreground);
+		color: var(--color-background);
+		clip-path: inset(3px calc(var(--switch-right) + 3px) 3px calc(var(--switch-left) + 3px) round 999px);
+	}
+
+	.theme-switch:has([value='dark']:checked) .theme-switch-block {
+		--switch-left: 50%;
+		--switch-right: 0%;
+	}
+
+	/* The icon that is not chosen rests turned: the sun a quarter turn (its rays look the same), the moon
+	   tilted back. Both layers get the same turn, so the clipped copy stays on top of the other. */
+	.theme-switch:has([value='dark']:checked) .theme-switch-sun {
+		transform: rotate(90deg);
+	}
+
+	.theme-switch:has([value='light']:checked) .theme-switch-moon {
+		transform: rotate(-30deg);
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.theme-switch {
+			transition: color 150ms;
+		}
+
+		.theme-switch-track {
+			transition: transform 150ms cubic-bezier(0.4, 0, 0.2, 1);
+		}
+
+		/* The icons turn on the spring, starting as the block reaches them. */
+		.theme-switch-icon {
+			transition: transform 500ms var(--spring) 80ms;
+		}
+
+		/* Colours follow the crossfade of the page when the theme changes. */
+		.theme-switch-block {
+			transition:
+				background-color 250ms,
+				color 250ms;
+		}
+
+		/* The transition is the one of the state being entered, so each direction picks its leading edge:
+		   that edge leaves at once, the other one follows and settles on the spring. To the moon (right): */
+		.theme-switch:has([value='dark']:checked) .theme-switch-block {
+			transition:
+				--switch-right 200ms cubic-bezier(0.4, 0, 0.2, 1),
+				--switch-left 420ms var(--spring) 90ms,
+				background-color 250ms,
+				color 250ms;
+		}
+
+		/* To the sun (left): */
+		.theme-switch:has([value='light']:checked) .theme-switch-block {
+			transition:
+				--switch-left 200ms cubic-bezier(0.4, 0, 0.2, 1),
+				--switch-right 420ms var(--spring) 90ms,
+				background-color 250ms,
+				color 250ms;
+		}
+
+		/* The charge: while the other option is held down, the track sinks and the block already leans
+		   towards it. On release the drop sets off from there. */
+		.theme-switch-track:has(label:active input:not(:checked)) {
+			transform: scale(0.94);
+		}
+
+		.theme-switch-track:has(label:active input:not(:checked)) .theme-switch-block {
+			transition:
+				--switch-left 150ms ease-out,
+				--switch-right 150ms ease-out;
+		}
+
+		.theme-switch-track:has(label:active [value='dark']:not(:checked)) .theme-switch-block {
+			--switch-right: 38%;
+		}
+
+		.theme-switch-track:has(label:active [value='light']:not(:checked)) .theme-switch-block {
+			--switch-left: 38%;
+		}
+	}
+
+	/* Forced colours drop backgrounds, which would erase the block: draw the track with system colours. */
+	@media (forced-colors: active) {
+		.theme-switch-track {
+			forced-color-adjust: none;
+			border-color: CanvasText;
+			color: CanvasText;
+		}
+
+		.theme-switch-block {
+			background-color: CanvasText;
+			color: Canvas;
+		}
+	}
+
+	/* While the page crossfades to the new theme (see ThemeInit.astro), the switch is lifted out of the page
+	   snapshots and shown live, so the drop is seen moving and not ghosted by the old state. */
+	html[data-theme-transition] .theme-switch {
+		view-transition-name: theme-switch;
+	}
+
+	html[data-theme-transition]::view-transition-old(theme-switch) {
+		animation: none;
+		opacity: 0;
+	}
+
+	html[data-theme-transition]::view-transition-new(theme-switch),
+	html[data-theme-transition]::view-transition-group(theme-switch) {
+		animation: none;
+	}
+</style>
