@@ -4,17 +4,22 @@
 /* Dark mode by class on <html> (set by ThemeInit.astro), as in the Tailwind docs. */
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Tokens from ilboga-front. --color-muted is Tailwind v3 gray-600: v4 redefines gray in oklch. */
+/* Tokens from ilboga-front. --color-muted is a warm grey (Tailwind stone-600, 6.9:1 on the background), like
+   the paper it sits on: a cool grey on a warm background clashes. */
 @theme {
 	--color-background: #f7f2ed;
 	--color-foreground: #171717;
-	--color-muted: #4b5563;
+	--color-muted: #57534e;
+	/* The tiles: a step below the muted text (2.3:1), so the pattern reads as a texture behind the words
+	   and never competes with them. It is the other theme's muted grey, so the palette gains no colour. */
+	--color-pattern: #a8a29e;
 	--font-sans: Helvetica, Arial, sans-serif;
 	--font-heading: var(--font-avenue), monospace;
 }
 
-/* Every colour of the site goes through the three tokens, so the dark theme only redefines them: the light
-   ones swapped, and the muted grey lightened (gray-400, 7:1 on the dark background).
+/* Every colour of the site goes through the three tokens, so the dark theme only redefines them: a warm
+   near-black (stone-900) as the background, the light background as the text, and a lighter warm grey
+   (stone-400, 6.9:1).
    The dark values are written twice on purpose: once for the class, and once for the system preference
    while no class is set, so the page is dark without the script too (no flash, no JS needed).
    When printing the tokens go back to light: browsers do not print backgrounds, light text would vanish. */
@@ -24,18 +29,20 @@
 
 		@variant dark {
 			color-scheme: dark;
-			--color-background: #171717;
+			--color-background: #1c1917;
 			--color-foreground: #f7f2ed;
-			--color-muted: #9ca3af;
+			--color-muted: #a8a29e;
+			--color-pattern: #57534e;
 		}
 	}
 
 	@media (prefers-color-scheme: dark) {
 		:root:not(.light, .dark) {
 			color-scheme: dark;
-			--color-background: #171717;
+			--color-background: #1c1917;
 			--color-foreground: #f7f2ed;
-			--color-muted: #9ca3af;
+			--color-muted: #a8a29e;
+			--color-pattern: #57534e;
 		}
 	}
 
@@ -45,7 +52,8 @@
 			color-scheme: light;
 			--color-background: #f7f2ed;
 			--color-foreground: #171717;
-			--color-muted: #4b5563;
+			--color-muted: #57534e;
+			--color-pattern: #a8a29e;
 		}
 	}
 }
@@ -55,16 +63,18 @@
 		@apply bg-background text-foreground font-sans lg:text-lg;
 	}
 
+	/* Avenue X has a single weight (400): a bold heading would be a bold synthesized by the browser. Large
+	   headings get tight leading and tighter tracking as they grow. */
 	h1 {
-		@apply font-heading font-bold text-[2rem];
+		@apply font-heading text-[2rem] leading-[1.1] tracking-[-0.02em];
 	}
 
 	h2 {
-		@apply font-heading font-bold text-[1.5rem];
+		@apply font-heading text-[1.5rem] leading-[1.1] tracking-[-0.02em];
 	}
 
 	h3 {
-		@apply font-heading font-bold text-[1.25rem];
+		@apply font-heading text-[1.25rem] leading-[1.1];
 	}
 
 	a {
@@ -86,4 +96,40 @@
 	--tw-prose-quote-borders: var(--color-muted);
 	--tw-prose-code: var(--color-foreground);
 	max-width: none;
+}
+
+/* Links: a thin underline set a little below the letters; on hover (only where hover is real, so a tap
+   does not leave it stuck) and on keyboard focus it thickens and rises towards them. The colour does not
+   change: hover adds contrast, it never takes it away. Unlayered, so it also reaches the plugin's prose
+   links; only thickness and offset, so a `no-underline` utility still removes the line. */
+a {
+	text-decoration-thickness: 1px;
+	text-underline-offset: 0.22em;
+}
+
+a:focus-visible {
+	text-decoration-thickness: 2px;
+	text-underline-offset: 0.12em;
+}
+
+@media (hover: hover) and (pointer: fine) {
+	a:hover {
+		text-decoration-thickness: 2px;
+		text-underline-offset: 0.12em;
+	}
+}
+
+/* A change of state, so `ease`, and short: links are hovered many times a visit. */
+@media (prefers-reduced-motion: no-preference) {
+	a {
+		transition:
+			text-decoration-thickness 150ms ease,
+			text-underline-offset 150ms ease,
+			text-decoration-color 150ms ease;
+	}
+}
+
+/* The plugin makes headings bold: in Avenue X that is a synthesized bold. */
+.prose :where(h1, h2, h3, h4):not(:where([class~='not-prose'] *)) {
+	font-weight: 400;
 }

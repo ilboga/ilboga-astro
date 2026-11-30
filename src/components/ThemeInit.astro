@@ -9,7 +9,6 @@
 	(() => {
 		const root = document.documentElement;
 		const system = matchMedia('(prefers-color-scheme: dark)');
-		const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 		// localStorage throws when storage is blocked (private mode, site data off): the choice then lives in memory.
 		let choice = null;
 		try {
@@ -31,15 +30,16 @@
 				for (const radio of group.querySelectorAll('input')) radio.checked = radio.value === theme;
 			}
 		};
-		// A change of theme crossfades the page (a view transition, as for the client router), unless the visitor
-		// asks for reduced motion or the browser cannot. The attribute scopes the switch's own rules (in
-		// ThemeSwitch.astro) to this transition, leaving the router's ones alone.
+		// A change of theme crossfades the page (a view transition, as for the client router), also with reduced
+		// motion, since it is only opacity (ThemeSwitch.astro shortens it then); without view transitions the
+		// change is direct. The attribute scopes the switch's own rules to this transition, leaving the
+		// router's ones alone.
 		const change = () => {
 			const update = () => {
 				apply();
 				sync();
 			};
-			if (!document.startViewTransition || reduce.matches) return update();
+			if (!document.startViewTransition) return update();
 			root.dataset.themeTransition = '';
 			document.startViewTransition(update).finished.finally(() => delete root.dataset.themeTransition);
 		};

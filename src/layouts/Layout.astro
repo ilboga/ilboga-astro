@@ -11,9 +11,23 @@ import '../styles/global.css';
 interface Props {
 	title: string;
 	description?: string;
+	/** Height of the top area in tiles, the space between the logo and the content: 3 by default, the home
+	 *  uses 5 and puts its title at the bottom of it (the `title` slot). */
+	top?: number;
 }
 
-const { title, description = 'A digital garden of projects, areas, tools and notes.' } = Astro.props;
+const { title, description = 'A digital garden of projects, areas, tools and notes.', top = 3 } = Astro.props;
+
+// The tiles' shape is taller than the top area: below it, the fade goes on beside the text where the
+// viewport leaves room. One stop per `--bp` (see the CSS): the shape's top width and the tiles that fit
+// beside the text below the top area (2 is the column alone).
+const fade = Math.max(4, top);
+const stops = [
+	{ top: 4, side: 2 },
+	{ top: 5, side: 2 },
+	{ top: 6, side: 4 },
+	{ top: 7, side: 6 },
+];
 ---
 
 <!doctype html>
@@ -31,22 +45,183 @@ const { title, description = 'A digital garden of projects, areas, tools and not
 		<TruchetSeed />
 		<script is:inline defer data-domain="ilboga.dev" src="https://plausible.io/js/script.js"></script>
 	</head>
-	<body class="antialiased min-h-dvh flex flex-col">
-		<!-- Below 54rem the pattern frames the page: two bands of 3rem tiles, 18 columns being all that fits
-		     before the breakpoint. From 54rem the free space beside the 36rem column (>= 9rem per side)
-		     fits a two-tile (8rem) column along each edge, fixed and as tall as the viewport: 36 rows
-		     (144rem) is more than any window needs, past that the tiles grow instead of running out.
-		     The breakpoint is in rem like the sizes, so it follows the browser's default font size. -->
-		<TruchetPattern id="top" cols={18} rows={2} tile={3} chunk={3} class="block min-[54rem]:hidden w-full h-24 shrink-0" />
-		<div class="flex flex-1 flex-col px-4 py-8">
-			<Header />
-			<main class="flex flex-col w-full max-w-xl mx-auto gap-y-8">
-				<slot />
-			</main>
-			<Footer />
+	<body class="antialiased">
+		<div class="site" style={`--rows:${top};--shape-rows:${top + fade}`}>
+			<!-- From 40rem the tiles sit on the right edge: a shape anchored to the top-right corner, solid, whose
+			     top row is 4 to 7 tiles wide with the viewport and which tapers with a frayed edge into a 2-tile
+			     column, over the top area and, on wide screens, the rows below it; the column scrolls with the
+			     page, then sticks to the top. Below 40rem only a 3x2 band next to the logo. The svg ids carry the
+			     height, so a page with another height does not reuse them. -->
+			<div class="site-deco">
+				<div class="site-shape">
+					<TruchetPattern id={`shape-${top}`} cols={7} rows={top + fade} topRows={top} tile={4} shape="dissolve" stops={stops} />
+				</div>
+				<div class="site-column-track">
+					<div class="site-column">
+						<TruchetPattern id={`column-${top}`} cols={2} rows={36} tile={4} chunk={3} rowOffset={top + fade} />
+					</div>
+				</div>
+			</div>
+			<div class="site-band">
+				<TruchetPattern id="band" cols={3} rows={2} tile={3} shape="dissolve" stops={[{ top: 3, side: 3 }]} />
+			</div>
+
+			<div class="site-text">
+				<Header><slot name="title" /></Header>
+				<main class="site-main">
+					<slot />
+				</main>
+				<Footer />
+			</div>
 		</div>
-		<TruchetPattern id="bottom" cols={18} rows={2} tile={3} chunk={3} class="block min-[54rem]:hidden w-full h-24 shrink-0" />
-		<TruchetPattern id="left" cols={2} rows={36} tile={4} chunk={3} class="hidden min-[54rem]:block fixed top-0 left-0 w-32 h-dvh" />
-		<TruchetPattern id="right" cols={2} rows={36} tile={4} chunk={3} class="hidden min-[54rem]:block fixed top-0 right-0 w-32 h-dvh" />
 	</body>
 </html>
+
+<style is:global>
+	/* The tile is 3rem on phones and 4rem from 40rem; `--top` is how many tiles wide the top of the shape is,
+	   `--bp` which of the layout's stops applies (the shape's masks are per stop). Breakpoints in rem, so
+	   they follow the browser's default font size. */
+	.site {
+		--tile: 3rem;
+		--top: 3;
+		--bp: 0;
+		position: relative;
+		min-height: 100dvh;
+		padding-inline: clamp(1rem, 5vw, 4rem);
+	}
+
+	@media (min-width: 40rem) {
+		.site {
+			--tile: 4rem;
+			--top: 4;
+		}
+	}
+
+	@media (min-width: 48rem) {
+		.site {
+			--top: 5;
+			--bp: 1;
+		}
+	}
+
+	@media (min-width: 64rem) {
+		.site {
+			--top: 6;
+			--bp: 2;
+		}
+	}
+
+	@media (min-width: 80rem) {
+		.site {
+			--top: 7;
+			--bp: 3;
+		}
+	}
+
+	/* The tiles draw in currentColor: the pattern token, quieter than the text. Under forced colours the
+	   browser forces `color` to the system text colour, so the tiles follow it. */
+	.site-deco,
+	.site-band {
+		color: var(--color-pattern);
+	}
+
+	.site-deco {
+		position: absolute;
+		inset: 0 0 0 auto;
+		display: none;
+		flex-direction: column;
+		align-items: flex-end;
+	}
+
+	/* Drawn 7 tiles wide and taller than the top area: the tiles outside the shape at this viewport are
+	   scaled to 0 (TruchetPattern.astro). */
+	.site-shape {
+		flex-shrink: 0;
+		width: calc(7 * var(--tile));
+		height: calc(var(--shape-rows) * var(--tile));
+	}
+
+	.site-shape svg,
+	.site-band svg {
+		display: block;
+		width: 100%;
+		height: 100%;
+	}
+
+	.site-column-track {
+		flex: 1;
+		width: calc(2 * var(--tile));
+	}
+
+	.site-column {
+		position: sticky;
+		top: 0;
+		height: 100dvh;
+		overflow: hidden;
+	}
+
+	.site-column svg {
+		display: block;
+		width: 100%;
+		height: calc(36 * var(--tile));
+	}
+
+	.site-band {
+		--bp: 0;
+		position: absolute;
+		top: 0;
+		right: 0;
+		width: calc(3 * var(--tile));
+		height: calc(2 * var(--tile));
+		overflow: hidden;
+	}
+
+	@media (min-width: 40rem) {
+		.site-deco {
+			display: flex;
+		}
+
+		.site-band {
+			display: none;
+		}
+	}
+
+	/* All the text on the left: 36rem at most (about 65 characters), never under the 2-tile column. */
+	.site-text {
+		display: flex;
+		flex-direction: column;
+		min-height: 100dvh;
+		max-width: 36rem;
+	}
+
+	@media (min-width: 40rem) {
+		.site-text {
+			max-width: min(36rem, 100% - 2 * var(--tile) - 2rem);
+		}
+	}
+
+	/* The top area: the logo on the first row of tiles, the home's title at the bottom, level with the
+	   bottom of the shape. On phones it clears the band on the right. */
+	.site-top {
+		display: flex;
+		flex-direction: column;
+		justify-content: space-between;
+		gap: 1rem;
+		min-height: calc(2 * var(--tile));
+		padding-right: calc(3 * var(--tile) + 1rem);
+	}
+
+	@media (min-width: 40rem) {
+		.site-top {
+			min-height: calc(var(--rows) * var(--tile));
+			padding-right: 0;
+		}
+	}
+
+	.site-main {
+		display: flex;
+		flex-direction: column;
+		gap: 2rem;
+		padding-top: 2rem;
+	}
+</style>

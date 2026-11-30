@@ -4,11 +4,9 @@ import Row from '../components/Row.astro';
 import { cv } from '../data/cv';
 ---
 
-<Layout title="Hi, I'm Michael" description="IT manager who believes in an inclusive and accessible web">
-	<h1 class="flex flex-col gap-y-3">
-		<span>{cv.title}</span>
-		<small>{cv.name}</small>
-	</h1>
+<Layout title="Hi, I'm Michael" description="IT manager who believes in an inclusive and accessible web" top={5}>
+	<h1 slot="title" class="site-title">{cv.title}</h1>
+	<p class="text-2xl leading-snug text-muted">{cv.name}</p>
 
 	<section class="flex flex-col gap-y-3">
 		{cv.summary.map((paragraph) => <p set:html={paragraph} />)}
@@ -28,9 +26,10 @@ import { cv } from '../data/cv';
 			{
 				cv.education.map((school) => (
 					<li>
-						<h3 class="flex flex-col mb-1">
+						<!-- In the body font: Avenue X has no accented letters ("Università"). -->
+						<h3 class="flex flex-col gap-y-2 font-sans">
 							{school.institution}
-							<small>
+							<small class="text-base text-muted">
 								{school.degree} - {school.graduationYear}
 							</small>
 						</h3>

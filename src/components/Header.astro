@@ -1,32 +1,45 @@
 ---
-import ThemeSwitch from './ThemeSwitch.astro';
-
-const links = [
-	{ href: '/digital-garden', label: 'digital garden' },
-	{ href: '/projects', label: 'projects' },
-	{ href: '/areas', label: 'areas' },
-	{ href: '/tools', label: 'tools' },
-	{ href: '/notes', label: 'notes' },
-];
-
-const path = Astro.url.pathname;
-const isCurrent = (href: string) => path === href || path.startsWith(`${href}/`);
+// The top area of every page: the logo, and on the home its title (the `title` slot of Layout.astro,
+// forwarded here), at the bottom of the area. There is no menu, by choice: the garden's pages are reached
+// from links in the text or by their address.
+const isHome = Astro.url.pathname === '/';
 ---
 
-<header class="w-full max-w-xl mx-auto pb-8 text-sm text-muted">
-	<!-- The switch goes under the menu when both do not fit on one line, instead of squeezing it. On one line
-	     they share the text baseline: the switch is taller than the links. -->
-	<div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-2 border-b border-dashed border-muted pb-4">
-		<nav aria-label="Main" class="flex flex-wrap gap-x-3 gap-y-1">
-			<a href="/" aria-current={path === '/' ? 'page' : undefined} class="aria-[current=page]:no-underline">ilboga.dev</a>
-			{
-				links.map(({ href, label }) => (
-					<a href={href} aria-current={isCurrent(href) ? 'page' : undefined} class="aria-[current=page]:no-underline">
-						{label}
-					</a>
-				))
-			}
-		</nav>
-		<ThemeSwitch />
-	</div>
+<header class="site-top">
+	<a href="/" aria-current={isHome ? 'page' : undefined} class="site-logo">ilboga.dev</a>
+	<slot />
 </header>
+
+<style is:global>
+	/* The logo sits on the first row of tiles: its line is one tile tall. No underline at rest: it fades
+	   in on hover and keyboard focus, as the other links' underline thickens. */
+	.site-logo {
+		align-self: flex-start;
+		font-family: var(--font-heading);
+		font-size: 1.5rem;
+		line-height: var(--tile);
+		letter-spacing: -0.01em;
+		text-decoration-line: underline;
+		text-decoration-color: transparent;
+	}
+
+	.site-logo:focus-visible {
+		text-decoration-color: currentColor;
+	}
+
+	@media (hover: hover) and (pointer: fine) {
+		.site-logo:hover {
+			text-decoration-color: currentColor;
+		}
+	}
+
+	/* The home's title: display size, at the bottom of the top area. It never runs under the tiles: the
+	   viewport, minus the widest the shape can be at this viewport, the page padding and a gap. */
+	.site-title {
+		max-width: calc(100vw - var(--top) * var(--tile) - clamp(1rem, 5vw, 4rem) - 2rem);
+		margin-bottom: -0.12em;
+		font-size: clamp(3rem, 7vw, 5.5rem);
+		line-height: 1;
+		letter-spacing: -0.03em;
+	}
+</style>

@@ -1,73 +1,91 @@
 ---
 // Decorative Truchet pattern. Every tile turns by a pseudo-random quarter turn computed in CSS from
-// its index and two numbers on the root, `--seed` and `--prev` (written by TruchetSeed.astro on load
-// and on every client-side navigation). The svg persists across navigations, and a navigation plays a
-// CSS animation from the previous orientation to the new one.
-// Only the tiles that can be on screen are rendered: the tiles are grouped in chunks along the side that
-// grows with the viewport, and the chunks beyond the viewport are display: none.
+// its index and two numbers on the root, `--seed` and `--prev` (written by TruchetSeed.astro on load,
+// on every client-side navigation and when a tile is hovered). A change of seed plays a CSS animation
+// from the previous orientation to the new one, as a wave that starts from `--oc`/`--or` on the root:
+// the top-right corner for a navigation, the hovered tile for a hover.
+// Tiles are addressed by their column counted from the right (`--c`) and their row (`--r`, plus
+// `rowOffset` when an svg continues another one), so the shape and the column of the layout make one
+// grid and one wave.
+// `shape="dissolve"` is a solid shape anchored to the top-right corner that tapers into the two right
+// columns with a frayed edge; which tiles it shows at each width of the viewport (`stops`) is decided at
+// build time (dissolveMasks in src/lib/truchet.ts) and the CSS picks the right one with `--bp`, set by
+// the container. A hidden tile is scaled to 0.
+// Tall svgs are grouped in chunks of rows, and the chunks below the viewport are display: none.
 // Pattern from bookofshapes.com, see src/lib/truchet.ts.
-import { CELL, ringPaths } from '../lib/truchet';
+import { CELL, dissolveMasks, ringPaths, type Stop } from '../lib/truchet';
 
 interface Props {
 	/** Unique per page: namespaces the <symbol> id, names the persisted element, offsets the tile indexes. */
 	id: string;
 	cols: number;
 	rows: number;
-	/** Size of a tile on screen, in rem. */
+	/** Size of a tile on screen, in rem: only used for the chunks' media queries. */
 	tile: number;
-	/** Tiles per chunk along the long side. */
-	chunk: number;
+	/** Rows per chunk; leave it out for a short svg that is never chunked. */
+	chunk?: number;
+	/** Rows of another svg above this one, so the grid and the wave continue from it. */
+	rowOffset?: number;
+	shape?: 'all' | 'dissolve';
+	/** Dissolve only: the widths of the viewport, in the order of `--bp` (see dissolveMasks). */
+	stops?: Stop[];
+	/** Dissolve only: how many rows are the top area; the rows below it only use the room beside the text. */
+	topRows?: number;
 	class?: string;
 }
 
-const { id, cols, rows, tile, chunk, class: className } = Astro.props;
+const { id, cols, rows, tile, chunk = rows, rowOffset = 0, shape = 'all', stops = [], topRows = rows, class: className } = Astro.props;
 
 const paths = ringPaths();
-// Each svg hashes its tiles from a different range of indexes, so the two columns do not mirror each other.
+// Each svg hashes its tiles from a different range of indexes, so the parts do not repeat each other.
 const offset = ([...id].reduce((hash, char) => (hash * 31 + char.charCodeAt(0)) >>> 0, 7) % 1000) * 100;
 
-// A band (more columns than rows) grows with the viewport width, a column with its height. The media
-// queries are in rem like the tile size, so they follow the browser's default font size.
-const wide = cols >= rows;
-const chunks = Math.ceil((wide ? cols : rows) / chunk);
-const groups = Array.from({ length: chunks }, () => [] as { index: number; col: number; row: number }[]);
+// Dissolve: one bitmask per tile, bit k set when the tile is shown at stop k.
+const masks = shape === 'dissolve' ? dissolveMasks(cols, rows, topRows, stops) : null;
+
+const chunks = Math.ceil(rows / chunk);
+const groups = Array.from({ length: chunks }, () => [] as { index: number; mask: number | null; col: number; row: number }[]);
 for (let i = 0; i < cols * rows; i++) {
 	const col = i % cols;
 	const row = Math.floor(i / cols);
-	groups[Math.floor((wide ? col : row) / chunk)].push({ index: offset + i, col, row });
+	groups[Math.floor(row / chunk)].push({ index: offset + i, mask: masks ? masks[i] : null, col, row });
 }
-// Chunk k starts k * chunk * tile rem from the origin: with a viewport that size or smaller it is not visible.
+// Chunk k starts k * chunk * tile rem from the top: with a viewport that tall or shorter it is not visible.
+// The media queries are in rem like the tile size, so they follow the browser's default font size.
 const hideCss = groups
 	.slice(1)
-	.map((_, i) => `@media (${wide ? 'max-width' : 'max-height'}:${(i + 1) * chunk * tile}rem){svg[data-truchet="${id}"] g[data-chunk="${i + 1}"]{display:none}}`)
+	.map((_, i) => `@media (max-height:${(i + 1) * chunk * tile}rem){svg[data-truchet="${id}"] g[data-chunk="${i + 1}"]{display:none}}`)
 	.join('');
 ---
 
 <svg
 	viewBox={`0 0 ${cols * CELL} ${rows * CELL}`}
-	preserveAspectRatio="xMinYMin slice"
+	preserveAspectRatio="xMaxYMin slice"
 	aria-hidden="true"
 	focusable="false"
 	class:list={['pointer-events-none print:hidden fill-current overflow-visible', className]}
 	data-truchet={id}
+	data-shape={shape}
 	transition:persist={`truchet-${id}`}
 >
-	<style is:inline set:html={hideCss}></style>
+	{hideCss && <style is:inline set:html={hideCss} />}
 	<!-- overflow visible: the outermost ring is centred on the cell edge, its outer half is drawn over the neighbour -->
 	<symbol id={`${id}-tile`} viewBox={`0 0 ${CELL} ${CELL}`} overflow="visible">
 		{paths.map((d) => <path d={d} />)}
+		<!-- What the pointer hits: the whole cell, not just the thin rings (enabled in CSS, for hover only). -->
+		<rect width={CELL} height={CELL} fill="none" data-hit />
 	</symbol>
 	{
 		groups.map((tiles, k) => (
 			<g data-chunk={k}>
-				{tiles.map(({ index, col, row }) => (
+				{tiles.map(({ index, mask, col, row }) => (
 					<use
 						href={`#${id}-tile`}
 						x={col * CELL}
 						y={row * CELL}
 						width={CELL}
 						height={CELL}
-						style={`--i:${index};--d:${col + row};transform-origin:${col * CELL + CELL / 2}px ${row * CELL + CELL / 2}px`}
+						style={`--i:${index};${mask === null ? '' : `--mask:${mask};`}--c:${cols - 1 - col};--r:${row + rowOffset};transform-origin:${col * CELL + CELL / 2}px ${row * CELL + CELL / 2}px`}
 						data-tile
 					/>
 				))}
@@ -87,10 +105,27 @@ const hideCss = groups
 		transform: rotate(calc(var(--now) * 1deg));
 	}
 
+	/* Dissolve: bit `--bp` of the tile's mask, 1 shown, 0 scaled away. Needs pow() (all browsers since 2023). */
+	svg[data-truchet][data-shape='dissolve'] use[data-tile] {
+		scale: mod(round(down, var(--mask) / pow(2, var(--bp, 0)), 1), 2);
+	}
+
+	/* Hovering a tile starts a new wave from it (TruchetSeed.astro): only with a real pointer that can hover,
+	   and never with reduced motion. The value goes on the <use>, whose shadow copy of the symbol inherits it
+	   (a rule on the symbol's own rect does not reach the copy); with `all`, the invisible rect makes the
+	   whole cell hittable, not just the thin rings. A hidden tile is scaled to 0, so it cannot be hit. */
+	@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+		svg[data-truchet] use[data-tile] {
+			pointer-events: all;
+		}
+	}
+
 	@media (prefers-reduced-motion: no-preference) {
 		svg[data-truchet] use[data-tile] {
-			/* The turn travels as a wave from the top-left corner: 50ms per diagonal of tiles, 1s at most. */
-			animation: var(--turn, none) 1200ms cubic-bezier(0.4, 0, 0.2, 1) calc(min(var(--d), 20) * 50ms) backwards;
+			/* A wave from the origin: the delay grows with the distance in tiles, by its square root, so the
+			   gaps shrink as the wave travels (900ms at most); strong ease-in-out for a turn on screen. */
+			--dist: hypot(var(--c) - var(--oc, 0), var(--r) - var(--or, 0));
+			animation: var(--turn, none) 1000ms cubic-bezier(0.77, 0, 0.175, 1) calc(sqrt(min(var(--dist), 24) / 24) * 900ms) backwards;
 		}
 	}
 
