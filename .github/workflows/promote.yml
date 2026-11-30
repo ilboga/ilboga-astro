@@ -1,0 +1,76 @@
+name: Promote
+
+# Puts a build already published and checked on staging.ilboga.dev on ilboga.dev: the very same files
+# (the `site` artifact of a successful Deploy run on the staging branch), not a new build.
+# Run it by hand: Actions → Promote → Run workflow; leave `run` empty for the latest staging build.
+# Artifacts are kept 7 days (deploy.yml), so a staging build older than that cannot be promoted.
+# The server side is the same as staging's, with the production key; see deploy/README.md.
+on:
+  workflow_dispatch:
+    inputs:
+      run:
+        description: Id of the Deploy run to promote (empty = the latest successful one on staging)
+        required: false
+        default: ''
+
+permissions: {}
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  promote:
+    runs-on: ubuntu-24.04
+    environment:
+      name: production
+      url: https://ilboga.dev
+    permissions:
+      actions: read
+    steps:
+      # The input reaches the shell through the environment, never interpolated into the script.
+      - name: Pick the staging build
+        id: pick
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.run }}
+        run: |
+          if [ -z "$RUN" ]; then
+            RUN=$(gh run list -R "$GITHUB_REPOSITORY" --workflow deploy.yml --branch staging --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+          fi
+          [[ $RUN =~ ^[0-9]+$ ]] || { echo "no Deploy run to promote" >&2; exit 1; }
+          read -r workflow branch conclusion sha < <(gh run view "$RUN" -R "$GITHUB_REPOSITORY" --json workflowName,headBranch,conclusion,headSha --jq '[.workflowName, .headBranch, .conclusion, .headSha] | @tsv')
+          if [[ $workflow != Deploy || $branch != staging || $conclusion != success ]]; then
+            echo "run $RUN is not a successful Deploy run on staging ($workflow, $branch, $conclusion)" >&2
+            exit 1
+          fi
+          echo "Promoting run $RUN, commit $sha"
+          echo "run=$RUN" >> "$GITHUB_OUTPUT"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site
+          run-id: ${{ steps.pick.outputs.run }}
+          github-token: ${{ github.token }}
+      - name: Prepare SSH
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ vars.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+      # The key is bound to "ilboga-deploy production" on the server: the only thing sent is the sha.
+      - name: Publish
+        env:
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+          SHA: ${{ steps.pick.outputs.sha }}
+        run: |
+          ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            "deploy@$DEPLOY_HOST" "$SHA" < site.tgz
+      # Ask our server itself, whatever the runner's resolver remembers about the domain.
+      - name: Check
+        env:
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+        run: curl -fsS --retry 3 --retry-delay 2 -o /dev/null --resolve "ilboga.dev:443:$DEPLOY_HOST" https://ilboga.dev/

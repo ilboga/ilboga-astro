@@ -1,0 +1,24 @@
+# Production: ilboga.dev is the canonical host, www redirects to it. Indexed (no X-Robots-Tag).
+ilboga.dev {
+	root * /srv/ilboga/production/current
+	encode zstd gzip
+
+	header {
+		# .dev is HTTPS-only already (HSTS preload list): this just says so.
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+	# Hashed file names: safe to cache forever.
+	header /_astro/* Cache-Control "public, max-age=31536000, immutable"
+
+	# Internal links have no trailing slash (hrefOf), the build writes <path>/index.html:
+	# serve it directly instead of redirecting to the slashed URL.
+	try_files {path} {path}/index.html
+	file_server
+}
+
+www.ilboga.dev {
+	redir https://ilboga.dev{uri} permanent
+}

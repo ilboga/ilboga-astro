@@ -60,7 +60,7 @@ Content lives in `content/` (outside `src/`), one Markdown file per entry, id = 
 
 ## Deploy
 
-Every push to the `staging` branch is built by GitHub Actions (`.github/workflows/deploy.yml`) and published on `staging.ilboga.dev`, served by Caddy on a personal server. The server side (forced-command deploy script, Caddy config) and the runbook are in `deploy/` (`deploy/README.md`). Production (`ilboga.dev`) is not on this server yet.
+Every push to the `staging` branch is built by GitHub Actions (`.github/workflows/deploy.yml`) and published on `staging.ilboga.dev`, served by Caddy on a personal server. Production (`ilboga.dev`, canonical; `www` redirects to it) is on the same server and is published by hand with `.github/workflows/promote.yml`, which puts a staging build's very files (its artifact, kept 7 days) on it. The server side (forced-command deploy script, one key per target, Caddy config) and the runbook are in `deploy/` (`deploy/README.md`).
 
 ## Git
 
